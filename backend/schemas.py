@@ -1,4 +1,4 @@
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Literal
 from datetime import datetime
 from pydantic import BaseModel, EmailStr
 
@@ -69,7 +69,7 @@ class ResourceBase(BaseModel):
     resource_type: str
     description: str
     estimated_time_minutes: int
-    rating: Optional[float] = 4.8
+    rating: Optional[float] = 0.0
     url: Optional[str] = None
     content_text: Optional[str] = None
     tags: Optional[List[str]] = []
@@ -127,7 +127,8 @@ class QuizDetailOut(QuizListOut):
 
 class QuizSubmit(BaseModel):
     quiz_id: int
-    answers: Dict[int, int]  # question_id -> selected_option_index
+    answers: Dict[str, int]  # question_id (str from JSON) -> selected_option_index
+    module_id: Optional[int] = None  # if taken as module quiz
 
 class QuizAttemptOut(BaseModel):
     id: int
@@ -144,6 +145,39 @@ class QuizAttemptOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+# Admin review schema for approving/rejecting quizzes
+class QuizApproveReject(BaseModel):
+    status: Literal["approved", "rejected"]
+    rejection_reason: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+# Teacher quiz creation schemas
+class QuizQuestionCreate(BaseModel):
+    question_text: str
+    topic: str
+    options: List[str]
+    correct_answer: int
+    explanation: str
+
+class QuizCreate(BaseModel):
+    title: str
+    subject: str
+    topic: str
+    difficulty: str
+    description: str
+    time_limit_minutes: int
+    passing_score: float
+    questions: List[QuizQuestionCreate]
+
+# AI quiz generation request schema
+class AIQuizGenerate(BaseModel):
+    topic: str
+    num_questions: int
+    difficulty: Optional[str] = None
+
 
 # Course Schemas
 class CourseOut(BaseModel):

@@ -1,4 +1,6 @@
 from typing import Dict, Any, List
+from datetime import datetime, timedelta
+from collections import defaultdict
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import func, desc
@@ -15,67 +17,117 @@ def get_student_analytics(
     db: Session = Depends(get_db)
 ):
     profile = db.query(models.StudentProfile).filter(models.StudentProfile.user_id == current_user.id).first()
-    attempts = (
-        db.query(models.QuizAttempt)
-        .filter(models.QuizAttempt.user_id == current_user.id)
-        .order_by(models.QuizAttempt.completed_at.asc())
-        .all()
-    )
     enrollments = db.query(models.CourseEnrollment).filter(models.CourseEnrollment.user_id == current_user.id).all()
-    interactions = db.query(models.ResourceInteraction).filter(models.ResourceInteraction.user_id == current_user.id).all()
 
-    # Quiz score progression over time
-    quiz_trend = [
-        {
-            "attempt_id": att.id,
-            "date": att.completed_at.strftime("%b %d"),
-            "score": att.score,
-            "quiz_id": att.quiz_id
-        }
-        for att in attempts
-    ]
+    # ── Study time from LearningEvent heartbeats ─────────────────────────
+    heartbeat_total = db.query(func.sum(models.LearningEvent.value)).filter(
+        models.LearningEvent.user_id == current_user.id,
+        models.LearningEvent.event_type == "video_heartbeat"
+    ).scalar() or 0.0
+    total_study_minutes = int(heartbeat_total // 60)
 
-    # Topic mastery distribution
-    all_resources = db.query(models.Resource).all()
-    topics_list = list(set(r.topic for r in all_resources))[:8]
-    weak_set = set(profile.weak_topics if profile else [])
-    strong_set = set(profile.strong_topics if profile else [])
+    # ── Streak from LearningEvent dates ──────────────────────────────────
+    event_days_rows = db.query(
+        func.date(models.LearningEvent.timestamp)
+    ).filter(
+        models.LearningEvent.user_id == current_user.id
+    ).distinct().order_by(func.date(models.LearningEvent.timestamp).desc()).all()
+    today = datetime.utcnow().date()
+    streak = 0
+    check = today
+    event_day_set = set()
+    for (d,) in event_days_rows:
+        if isinstance(d, str):
+            from datetime import date as date_cls
+            d = date_cls.fromisoformat(d)
+        event_day_set.add(d)
+    while check in event_day_set:
+        streak += 1
+        check -= timedelta(days=1)
+
+    # ── Quiz events → score trend + topic mastery ─────────────────────────
+    quiz_events = db.query(models.LearningEvent).filter(
+        models.LearningEvent.user_id == current_user.id,
+        models.LearningEvent.event_type == "quiz_attempt",
+        models.LearningEvent.metadata_json != None
+    ).order_by(models.LearningEvent.timestamp.asc()).all()
+
+    quiz_trend = []
+    topic_scores: Dict[str, list] = defaultdict(list)
+    for ev in quiz_events:
+        topic = ev.metadata_json.get("topic", "") if ev.metadata_json else ""
+        if ev.value is not None:
+            quiz_trend.append({
+                "date": ev.timestamp.strftime("%b %d"),
+                "score": ev.value,
+                "topic": topic
+            })
+            if topic:
+                topic_scores[topic].append(ev.value)
 
     topic_mastery = []
-    for topic in topics_list:
-        if topic in weak_set:
-            mastery = 42
-        elif topic in strong_set:
-            mastery = 92
-        else:
-            mastery = 70
-        topic_mastery.append({"topic": topic, "mastery": mastery})
+    for topic, scores in topic_scores.items():
+        avg = round(sum(scores) / len(scores), 1) if scores else 0
+        topic_mastery.append({"topic": topic, "mastery": avg})
 
-    # Study time distribution by subject
+    # ── Subject time distribution from heartbeats per course category ─────
+    # Map course_id → category
+    course_categories = {}
+    all_courses = db.query(models.Course).all()
+    for c in all_courses:
+        course_categories[c.id] = c.category
+
+    subject_seconds: Dict[str, float] = defaultdict(float)
+    heartbeats = db.query(models.LearningEvent).filter(
+        models.LearningEvent.user_id == current_user.id,
+        models.LearningEvent.event_type == "video_heartbeat"
+    ).all()
+    for ev in heartbeats:
+        cat = course_categories.get(ev.course_id, "Other")
+        subject_seconds[cat] += (ev.value or 10.0)
+
+    total_seconds = sum(subject_seconds.values()) or 1
     subject_distribution = [
-        {"subject": "Machine Learning", "hours": 12.5, "percentage": 35},
-        {"subject": "Artificial Intelligence", "hours": 9.0, "percentage": 25},
-        {"subject": "Big Data Analytics", "hours": 6.2, "percentage": 18},
-        {"subject": "IoT Systems", "hours": 4.5, "percentage": 12},
-        {"subject": "Cloud Computing", "hours": 3.5, "percentage": 10},
+        {
+            "subject": subj,
+            "hours": round(secs / 3600, 1),
+            "percentage": round((secs / total_seconds) * 100, 1)
+        }
+        for subj, secs in sorted(subject_seconds.items(), key=lambda x: -x[1])
     ]
 
-    # Weekly hours breakdown
-    weekly_hours = [
-        {"week": "Week 1", "study_hours": 8.5, "quiz_avg": 72},
-        {"week": "Week 2", "study_hours": 11.0, "quiz_avg": 78},
-        {"week": "Week 3", "study_hours": 14.5, "quiz_avg": 84},
-        {"week": "Week 4 (Current)", "study_hours": round((profile.total_study_minutes if profile else 180) / 60.0, 1), "quiz_avg": 86}
-    ]
+    # ── Weekly hours from heartbeats — rolling 4-week breakdown ───────────
+    now = datetime.utcnow()
+    weekly_hours = []
+    for week_offset in range(3, -1, -1):
+        week_end = now - timedelta(weeks=week_offset)
+        week_start = week_end - timedelta(weeks=1)
+        week_label = f"Week {4 - week_offset}" if week_offset > 0 else "This Week"
+        week_hbs = [e for e in heartbeats if week_start <= e.timestamp <= week_end]
+        week_qe = [e for e in quiz_events if week_start <= e.timestamp <= week_end]
+        hours = round(sum(e.value or 10.0 for e in week_hbs) / 3600, 1)
+        quiz_avg = round(sum(e.value for e in week_qe if e.value) / len(week_qe), 1) if week_qe else None
+        weekly_hours.append({
+            "week": week_label,
+            "study_hours": hours,
+            "quiz_avg": quiz_avg
+        })
+
+    # Weak/strong topics
+    weak_topics = [t for t, scores in topic_scores.items() if max(scores) < 65.0]
+    strong_topics = [t for t, scores in topic_scores.items() if max(scores) >= 80.0]
 
     return {
-        "total_study_minutes": profile.total_study_minutes if profile else 180,
+        "total_study_minutes": total_study_minutes,
         "courses_enrolled": len(enrollments),
-        "quizzes_taken": len(attempts),
-        "resources_viewed": len(interactions),
-        "learning_streak_days": profile.learning_streak_days if profile else 5,
-        "weak_topics": profile.weak_topics if profile else [],
-        "strong_topics": profile.strong_topics if profile else [],
+        "quizzes_taken": len(quiz_events),
+        "resources_viewed": db.query(models.LearningEvent).filter(
+            models.LearningEvent.user_id == current_user.id,
+            models.LearningEvent.event_type == "resource_view"
+        ).count(),
+        "learning_streak_days": streak,
+        "weak_topics": weak_topics,
+        "strong_topics": strong_topics,
         "quiz_score_trend": quiz_trend,
         "topic_mastery": topic_mastery,
         "subject_distribution": subject_distribution,
@@ -94,12 +146,11 @@ def get_institution_analytics(
     total_quizzes = db.query(models.Quiz).count()
 
     all_attempts = db.query(models.QuizAttempt).all()
-    avg_performance = round(sum(a.score for a in all_attempts) / len(all_attempts), 1) if all_attempts else 76.5
+    avg_performance = round(sum(a.score for a in all_attempts) / len(all_attempts), 1) if all_attempts else 0.0
 
     all_enrollments = db.query(models.CourseEnrollment).all()
-    avg_completion = round(sum(e.progress_percent for e in all_enrollments) / len(all_enrollments), 1) if all_enrollments else 68.2
+    avg_completion = round(sum(e.progress_percent for e in all_enrollments) / len(all_enrollments), 1) if all_enrollments else 0.0
 
-    # Most popular resources
     popular_resources = (
         db.query(models.Resource)
         .order_by(desc(models.Resource.views_count))
@@ -107,17 +158,10 @@ def get_institution_analytics(
         .all()
     )
     popular_list = [
-        {
-            "id": r.id,
-            "title": r.title,
-            "subject": r.subject,
-            "views": r.views_count,
-            "rating": r.rating
-        }
+        {"id": r.id, "title": r.title, "subject": r.subject, "views": r.views_count, "rating": r.rating}
         for r in popular_resources
     ]
 
-    # Students needing attention (e.g., have weak topics or score < 70)
     all_profiles = db.query(models.StudentProfile).all()
     at_risk_students = []
     for prof in all_profiles:
@@ -125,27 +169,31 @@ def get_institution_analytics(
         if not u:
             continue
         user_attempts = [a.score for a in all_attempts if a.user_id == u.id]
-        user_avg = round(sum(user_attempts) / len(user_attempts), 1) if user_attempts else 0
+        user_avg = round(sum(user_attempts) / len(user_attempts), 1) if user_attempts else 0.0
         if len(prof.weak_topics or []) >= 1 or (user_attempts and user_avg < 70):
             at_risk_students.append({
-                "id": u.id,
-                "name": u.full_name,
-                "email": u.email,
-                "avg_score": user_avg if user_attempts else 65.0,
-                "weak_topics": prof.weak_topics or [],
+                "id": u.id, "name": u.full_name, "email": u.email,
+                "avg_score": user_avg, "weak_topics": prof.weak_topics or [],
                 "streak": prof.learning_streak_days,
                 "status": "Needs Remediation" if len(prof.weak_topics or []) > 1 else "Attention"
             })
 
-    # Department / Subject Performance
-    subject_performance = [
-        {"subject": "Machine Learning", "students": 45, "avg_score": 82.4, "completion": 74.0},
-        {"subject": "Artificial Intelligence", "students": 52, "avg_score": 79.1, "completion": 69.5},
-        {"subject": "Big Data Analytics", "students": 38, "avg_score": 75.3, "completion": 63.8},
-        {"subject": "IoT Systems", "students": 31, "avg_score": 84.7, "completion": 81.2},
-        {"subject": "Cloud Computing", "students": 40, "avg_score": 80.2, "completion": 77.5},
-        {"subject": "SDG 4 - Education", "students": 28, "avg_score": 91.0, "completion": 88.0}
-    ]
+    all_subjects = list(set(q.subject for q in db.query(models.Quiz).all()))
+    subject_performance = []
+    for subj in sorted(all_subjects):
+        subj_quizzes = db.query(models.Quiz).filter(models.Quiz.subject == subj).all()
+        subj_quiz_ids = {q.id for q in subj_quizzes}
+        subj_attempts = [a for a in all_attempts if a.quiz_id in subj_quiz_ids]
+        subj_avg = round(sum(a.score for a in subj_attempts) / len(subj_attempts), 1) if subj_attempts else 0.0
+        subj_student_ids = list(set(a.user_id for a in subj_attempts))
+        subj_courses = db.query(models.Course).filter(models.Course.category == subj).all()
+        subj_course_ids = {c.id for c in subj_courses}
+        subj_enrollments = [e for e in all_enrollments if e.course_id in subj_course_ids]
+        subj_completion = round(sum(e.progress_percent for e in subj_enrollments) / len(subj_enrollments), 1) if subj_enrollments else 0.0
+        subject_performance.append({
+            "subject": subj, "students": len(subj_student_ids),
+            "avg_score": subj_avg, "completion": subj_completion
+        })
 
     return {
         "total_students": total_students,

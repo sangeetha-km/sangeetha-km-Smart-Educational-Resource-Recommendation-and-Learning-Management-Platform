@@ -201,7 +201,11 @@ export default function AIAssistant({ onNavigate }) {
                             <p className="font-bold text-indigo-900 truncate">{res.title}</p>
                             <span className="text-[10px] text-indigo-600 font-semibold">{res.topic} • {res.resource_type}</span>
                           </div>
-                          <BookOpen className="h-4 w-4 text-indigo-600 shrink-0" />
+                          {res.resource_type?.toLowerCase() === 'video' ? (
+                            <Play className="h-4 w-4 fill-indigo-600 text-indigo-600 shrink-0" />
+                          ) : (
+                            <BookOpen className="h-4 w-4 text-indigo-600 shrink-0" />
+                          )}
                         </div>
                       ))}
                     </div>

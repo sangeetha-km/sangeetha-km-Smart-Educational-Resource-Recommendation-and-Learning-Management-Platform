@@ -1,215 +1,147 @@
-# SmartLearn – Smart Educational Resource Recommendation and Learning Management Platform
+# SmartLearn – Smart Educational Resource Recommendation & Learning Management Platform
 
-An AI-powered personalized EdTech SaaS platform designed to ensure high-quality, equitable, and data-driven education aligned with **United Nations Sustainable Development Goal 4 (SDG 4)**.
+An AI-powered, full-stack educational platform with personalized ML-driven recommendations, adaptive quizzes, real-time analytics, and an AI assistant.
 
----
+## ✨ Features
 
-## 🌟 Key Features
+| Page | Description |
+|------|-------------|
+| **Student Dashboard** | Personalized stats: progress %, study time, streak, weekly chart, recent activities, weak/mastered topics |
+| **Resource Library** | Searchable, filterable catalog with bookmark and open functionality |
+| **My Learning & Courses** | Enroll in courses, advance module-by-module, track live progress % |
+| **Quizzes & Practice** | Real questions, timed assessments, scoring, weak topic flagging (<65%) & mastery (>80%) |
+| **SmartLearn AI Assistant** | Contextual chat – uses Google Gemini/OpenAI if key configured, otherwise rule-based educational engine |
+| **Learning Analytics** | Quiz score trends, topic mastery radar, subject time distribution, weekly velocity table |
+| **Profile & Learning Goals** | Edit name, bio, interests, skill level – changes immediately affect ML recommendations |
 
-1. **Role-Based Portals & Authentication**:
-   - Dedicated interfaces for **Students**, **Teachers**, and **Administrators**.
-   - Secure Bcrypt password hashing and JWT token authorization.
-   - Built-in **1-Click Evaluator Personas** to switch between student, teacher, and admin seamlessly.
+## 🧠 ML Recommendation Engine
 
-2. **Scikit-Learn ML Recommendation System**:
-   - Content-Based Filtering using **TF-IDF Vector Space** and **Cosine Similarity**.
-   - Integrates student declared interests, enrolled courses, difficulty preferences, and **weak topics identified from quiz mistakes**.
-   - Transparent, explainable recommendation tags (e.g., *"Recommended because you need improvement in Python Arrays."*).
+Content-based filtering using **TF-IDF + Cosine Similarity** across resource text, subject, topic, difficulty, and tags. Triggered by:
+- Student's declared **interests** and **skill level**
+- **Weak topics** identified from quiz scores (<65% accuracy)
+- **Strong topics** to avoid redundant content (>80% accuracy)
+- Enrolled course categories for curriculum alignment
 
-3. **Closed-Loop Quiz & Assessment Engine**:
-   - Timed interactive assessments with instant evaluation.
-   - Detailed question-by-question review with pedagogical explanations.
-   - Dynamic **Weak Topic Detection**: mistakes on specific concepts (e.g. *Python Arrays*, *Backpropagation*) update the student's profile and immediately re-weight the ML recommendation engine.
+## 🛠 Tech Stack
 
-4. **SmartLearn AI Learning Assistant**:
-   - 24/7 conversational tutor capable of plain-English topic explanations, Python code examples, dynamic practice quizzes, and 7-day personalized study schedules.
-   - Automatically attaches matching platform videos and documents directly into the chat.
+| Layer | Technology |
+|-------|-----------|
+| Backend | FastAPI + SQLAlchemy + SQLite (upgradeable to PostgreSQL) |
+| ML Engine | scikit-learn TF-IDF + Cosine Similarity |
+| Frontend | React + Vite + TailwindCSS |
+| Auth | JWT (Bearer tokens, 7-day expiry) |
+| AI Assistant | Google Gemini API / OpenAI API (optional) |
+| Charts | Custom SVG chart components |
 
-5. **Learning Analytics & Big Data Module**:
-   - Deep student analytics: study hours distribution, quiz score progression, and cognitive topic mastery breakdown.
-   - Institutional Big Data simulator analyzing **1.4M+ learning telemetry events**, hourly learning heatmaps, and retention funnels.
-   - Architecture blueprint for **Apache Spark / PySpark** batch and streaming pipelines.
-
-6. **Classroom IoT Environmental Monitoring**:
-   - Real-time environmental sensing across lecture halls and labs: **Temperature**, **Relative Humidity**, **Light Lux**, **Noise Decibels**, **Classroom Occupancy**, and **CO2 Air Quality**.
-   - Automated Cognitive Comfort Index calculation with Normal/Warning/Critical status flags.
-   - Open REST API (`POST /api/iot/telemetry`) with pinout specs for **ESP32**, **Arduino**, and **DHT22/BH1750/MAX4466** microcontrollers.
-
-7. **UN SDG 4 (Quality Education) Pillar**:
-   - Dedicated showcase demonstrating how SmartLearn empowers Personalized Learning, Equal Access to Technical Education, Data-Driven Pedagogical Equity, and Lifelong Continuous Learning.
-
----
-
-## 🚀 Quick Start Guide
+## 🚀 Setup & Run
 
 ### Prerequisites
-- **Python 3.10+** (Tested on Python 3.14)
-- **Node.js 18+** and **npm**
+- Python 3.10+
+- Node.js 18+
 
----
+### 1. One-Command Launch (Recommended)
 
-### Step 1: Install Dependencies
+From the project root:
+```bash
+# Start both backend (FastAPI :8000) and frontend (Vite :5173) together:
+npm run dev
+```
 
-#### Backend Dependencies
+Or using PowerShell:
+```powershell
+.\run.ps1
+```
+
+### 2. Manual Setup
+
+#### Backend Setup
 ```bash
 cd backend
-python -m pip install fastapi uvicorn sqlalchemy pydantic pyjwt bcrypt scikit-learn numpy python-multipart httpx
-```
+python -m venv venv
+venv\Scripts\activate          # Windows
+# source venv/bin/activate     # macOS/Linux
 
-#### Frontend Dependencies
-```bash
-cd ../frontend
-npm install
-```
+pip install fastapi uvicorn sqlalchemy pydantic[email] python-jose[cryptography] passlib[bcrypt] scikit-learn httpx python-dotenv
+copy .env.example .env
 
----
-
-### Step 2: Seed the Database
-Populate the platform with 26+ educational resources, courses, quizzes, student attempts, and IoT telemetry data:
-```bash
-cd ../backend
+# Reset & seed database with real data
 python seed_data.py
-```
 
----
-
-### Step 3: Run the Application
-
-#### Option A: Unified Full-Stack Server (Recommended)
-Build the frontend and let FastAPI serve both the REST API and the React Single Page Application on port **8000**:
-```bash
-# 1. Build frontend distribution
-cd frontend
-npm run build
-
-# 2. Start FastAPI backend (serves app at http://localhost:8000)
-cd ../backend
+# Start backend server
 python -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload
 ```
-Open your browser and navigate to: **`http://localhost:8000`**
 
-#### Option B: Independent Development Mode (Hot Reloading)
-- **Backend**:
-  ```bash
-  cd backend
-  python -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload
-  ```
-  *(Interactive API Swagger Docs: `http://localhost:8000/docs`)*
-
-- **Frontend**:
-  ```bash
-  cd frontend
-  npm run dev
-  ```
-  *(Vite Dev Server: `http://localhost:5173`)*
-
----
-
-## 🔑 Pre-Seeded Evaluator Accounts
-
-| Role | Email | Password | Persona & Key Focus |
-|---|---|---|---|
-| **Student** | `student@smartlearn.edu` | `password123` | **Alex Rivera**: Has weak topic *"Python Arrays"* flagged; sees immediate ML remediation recommendations, quiz progression, and study streak. |
-| **Teacher** | `teacher@smartlearn.edu` | `password123` | **Dr. Elena Vance**: Resource publisher, student gradebook, class-wide weak topics, and classroom IoT telemetry monitoring. |
-| **Admin** | `admin@smartlearn.edu` | `password123` | **Sarah Connor**: System health surveillance, role governance, user management, and security audit logs. |
-
-*(Note: You can also click the quick-login buttons on the Sign In page to instantly log in as any role without typing!)*
-
----
-
-## 🧪 Automated Verification & Testing
-
-To execute the automated API and ML recommendation test suite:
+#### Frontend Setup
 ```bash
-cd backend
-python test_api.py
+cd frontend
+npm install
+npm run dev
 ```
-**Test Coverage Includes:**
-- System Healthcheck
-- Student, Teacher, Admin Authentication
-- Scikit-Learn TF-IDF Recommender & Weak Topic Explanations
-- Resource Filtering by Subject, Topic, Difficulty, and Format
-- Classroom IoT Telemetry Ingestion
-- SmartLearn AI Assistant Intent Resolution
 
----
+The app is live at **http://localhost:5173** and FastAPI docs at **http://127.0.0.1:8000/docs**
 
-## 📂 Project Architecture
+## 👤 Demo Accounts (seeded by seed_data.py)
+
+| Role | Email | Password |
+|------|-------|----------|
+| Student | student@smartlearn.edu | password123 |
+| Teacher | teacher@smartlearn.edu | password123 |
+| Admin | admin@smartlearn.edu | password123 |
+
+## 🤖 AI Assistant Setup
+
+The AI assistant works out-of-the-box with a built-in educational rule engine. For real LLM responses:
+
+1. Get a free **Google Gemini** API key at [makersuite.google.com/app/apikey](https://makersuite.google.com/app/apikey)
+2. Add to `backend/.env`:
+   ```
+   GEMINI_API_KEY=your_key_here
+   ```
+3. Restart the backend server
+
+## 📁 Project Structure
 
 ```
-Education/
+miniproj/
 ├── backend/
-│   ├── config.py              # Application settings & JWT secret configuration
-│   ├── database.py            # SQLAlchemy database engine and session maker
-│   ├── models.py              # Database models (User, Course, Resource, Quiz, IoT, Profile)
-│   ├── schemas.py             # Pydantic validation schemas
-│   ├── auth_utils.py          # Bcrypt password hashing & JWT bearer token auth
-│   ├── seed_data.py           # Realistic database seeding script
-│   ├── test_api.py            # Automated test suite
-│   ├── main.py                # FastAPI main application with SPA mounting
+│   ├── main.py              # FastAPI app entry point
+│   ├── models.py            # SQLAlchemy database models
+│   ├── schemas.py           # Pydantic validation schemas
+│   ├── auth_utils.py        # JWT authentication utilities
+│   ├── config.py            # Configuration & env vars
+│   ├── database.py          # Database connection
+│   ├── seed_data.py         # Sample data seeder
+│   ├── .env.example         # Environment variables template
 │   ├── ml/
-│   │   └── recommender.py     # Scikit-Learn TF-IDF + Cosine similarity recommender
+│   │   └── recommender.py   # TF-IDF + Cosine Similarity engine
 │   └── routers/
-│       ├── auth.py            # Register, login, user profile
-│       ├── students.py        # Student dashboard, courses, activities
-│       ├── resources.py       # Educational library search, filter, CRUD
-│       ├── recommendations.py # ML recommendation endpoint with explainability
-│       ├── quizzes.py         # Assessments, scoring, weak topic diagnosis loop
-│       ├── analytics.py       # Student & institutional visual analytics
-│       ├── bigdata.py         # Large-scale metrics (1.4M events, Spark blueprint)
-│       ├── iot.py             # Classroom sensor telemetry & ESP32 API
-│       ├── ai_assistant.py    # SmartLearn AI conversational tutor
-│       ├── teacher.py         # Teacher management & cohort diagnostics
-│       └── admin.py           # System status & user governance
+│       ├── auth.py          # Login, register, profile
+│       ├── students.py      # Dashboard, courses, progress
+│       ├── resources.py     # Resource library CRUD
+│       ├── quizzes.py       # Quiz engine, submit, history
+│       ├── recommendations.py  # ML recommendation engine
+│       ├── analytics.py     # Personal & institution analytics
+│       ├── ai_assistant.py  # AI chat (LLM + fallback)
+│       ├── teacher.py       # Teacher management
+│       └── admin.py         # Admin control
 └── frontend/
-    ├── src/
-    │   ├── api/client.js      # Centralized API fetch wrapper with token management
-    │   ├── context/AuthContext.jsx # Auth state, role guards, and quick logins
-    │   ├── components/
-    │   │   ├── Navbar.jsx     # Header with brand, role switcher, and AI trigger
-    │   │   ├── Sidebar.jsx    # Responsive collapsible navigation
-    │   │   ├── MetricCard.jsx # Statistical KPI cards
-    │   │   ├── ResourceCard.jsx # Resource library cards
-    │   │   ├── ResourceModal.jsx # Interactive video / document viewer
-    │   │   ├── RecommendationBanner.jsx # "Recommended for You" ML card
-    │   │   └── ChartComponents.jsx # Chart.js / Recharts wrappers
-    │   └── pages/
-    │       ├── LandingPage.jsx      # SaaS landing page with SDG 4 mission
-    │       ├── LoginPage.jsx        # Login with 1-click evaluator personas
-    │       ├── SignupPage.jsx       # Registration with skill & interest selectors
-    │       ├── StudentDashboard.jsx # Personalized dashboard & weak topic alerts
-    │       ├── ResourceLibrary.jsx  # Multi-faceted searchable library
-    │       ├── CoursesPage.jsx      # Catalog and syllabus progress
-    │       ├── QuizHub.jsx          # Available tests and attempt history
-    │       ├── QuizPlayer.jsx       # Timed interactive assessment taking
-    │       ├── QuizResults.jsx      # Instant grading & weak topic diagnosis
-    │       ├── AIAssistant.jsx      # SmartLearn AI tutor chat with prompt pills
-    │       ├── AnalyticsPage.jsx    # Personal empirical study metrics
-    │       ├── BigDataPage.jsx      # 1.4M events simulator & Spark architecture
-    │       ├── IoTMonitoring.jsx    # Live classroom sensors & ESP32 spec
-    │       ├── TeacherDashboard.jsx # Instructor gradebook & resource publisher
-    │       ├── AdminDashboard.jsx   # Platform surveillance & user roles
-    │       ├── SDG4Page.jsx         # UN SDG 4 (Quality Education) showcase
-    │       └── ProfilePage.jsx      # Interest selector (tunes ML recommender!)
-    ├── vite.config.js         # Vite configuration with Tailwind CSS v4 & proxy
-    └── package.json
+    └── src/
+        ├── api/client.js    # API service layer
+        ├── context/AuthContext.jsx
+        ├── components/      # Shared UI components
+        └── pages/           # Route-level page components
 ```
 
----
+## 🌐 API Reference
 
-## 🌐 Production Deployment
-
-- **Containerization**:
-  A standard Dockerfile can run `python main.py` with Uvicorn in production.
-- **Relational Databases**:
-  To switch from SQLite to **PostgreSQL** or **MySQL**, set the `DATABASE_URL` environment variable:
-  ```bash
-  export DATABASE_URL="postgresql://user:password@localhost:5432/smartlearn"
-  ```
-- **Microcontrollers (ESP32 / Arduino)**:
-  Flash the microcontroller with the WiFi code in the IoT Monitoring tab and point the payload to `POST /api/iot/telemetry`.
-
----
-
-## 📜 License
-Developed for Educational Innovation and UN Sustainable Development Goal 4 (Quality Education).
+- **Docs**: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) (Swagger UI)
+- **Health check**: `GET /api/health`
+- **Auth**: `POST /api/auth/login`, `POST /api/auth/register`
+- **Dashboard**: `GET /api/students/dashboard`
+- **Courses**: `GET /api/students/courses`, `POST /api/students/courses/{id}/enroll`
+- **Progress**: `PATCH /api/students/courses/{id}/progress`
+- **Resources**: `GET /api/resources?search=&subject=&topic=&difficulty=`
+- **Quizzes**: `GET /api/quizzes`, `POST /api/quizzes/submit`
+- **AI Chat**: `POST /api/ai-assistant/query`
+- **Analytics**: `GET /api/analytics/student/summary`
+- **Recommendations**: `GET /api/recommendations?limit=6`

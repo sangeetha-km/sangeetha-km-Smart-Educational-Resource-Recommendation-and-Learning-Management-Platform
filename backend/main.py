@@ -13,8 +13,7 @@ from routers import (
     recommendations,
     quizzes,
     analytics,
-    bigdata,
-    iot,
+    events,
     ai_assistant,
     teacher,
     admin
@@ -46,8 +45,7 @@ app.include_router(resources.router, prefix=api_v1_prefix)
 app.include_router(recommendations.router, prefix=api_v1_prefix)
 app.include_router(quizzes.router, prefix=api_v1_prefix)
 app.include_router(analytics.router, prefix=api_v1_prefix)
-app.include_router(bigdata.router, prefix=api_v1_prefix)
-app.include_router(iot.router, prefix=api_v1_prefix)
+app.include_router(events.router, prefix=api_v1_prefix)
 app.include_router(ai_assistant.router, prefix=api_v1_prefix)
 app.include_router(teacher.router, prefix=api_v1_prefix)
 app.include_router(admin.router, prefix=api_v1_prefix)

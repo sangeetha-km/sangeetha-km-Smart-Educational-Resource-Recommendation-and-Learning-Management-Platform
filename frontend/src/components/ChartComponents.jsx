@@ -28,12 +28,20 @@ ChartJS.register(
 );
 
 export function StudyTimeChart({ data }) {
+  if (!data || data.length === 0) {
+    return (
+      <div className="h-64 w-full flex items-center justify-center">
+        <p className="text-xs text-slate-400">No study activity recorded this week yet.</p>
+      </div>
+    );
+  }
+
   const chartData = {
-    labels: data ? data.map(d => d.day) : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    labels: data.map(d => d.day),
     datasets: [
       {
         label: 'Study Hours',
-        data: data ? data.map(d => d.hours) : [1.5, 2.2, 1.0, 2.8, 3.0, 2.5, 3.2],
+        data: data.map(d => d.hours),
         backgroundColor: 'rgba(99, 102, 241, 0.85)',
         hoverBackgroundColor: 'rgba(79, 70, 229, 1)',
         borderRadius: 8,
@@ -73,12 +81,20 @@ export function StudyTimeChart({ data }) {
 }
 
 export function QuizScoreTrendChart({ attempts }) {
+  if (!attempts || attempts.length === 0) {
+    return (
+      <div className="h-64 w-full flex items-center justify-center">
+        <p className="text-xs text-slate-400">No quiz attempts yet. Take a quiz to see your score trend.</p>
+      </div>
+    );
+  }
+
   const chartData = {
-    labels: attempts && attempts.length > 0 ? attempts.map(a => a.date) : ['Quiz 1', 'Quiz 2', 'Quiz 3', 'Quiz 4'],
+    labels: attempts.map(a => a.date),
     datasets: [
       {
         label: 'Quiz Score (%)',
-        data: attempts && attempts.length > 0 ? attempts.map(a => a.score) : [60, 75, 80, 88],
+        data: attempts.map(a => a.score),
         borderColor: '#10b981',
         backgroundColor: 'rgba(16, 185, 129, 0.1)',
         tension: 0.35,
@@ -122,13 +138,21 @@ export function QuizScoreTrendChart({ attempts }) {
 }
 
 export function TopicMasteryChart({ topics }) {
+  if (!topics || topics.length === 0) {
+    return (
+      <div className="h-64 w-full flex items-center justify-center">
+        <p className="text-xs text-slate-400">Take quizzes to see your topic mastery breakdown.</p>
+      </div>
+    );
+  }
+
   const chartData = {
-    labels: topics ? topics.map(t => t.topic) : ['Python Arrays', 'Neural Networks', 'Big Data', 'IoT Sensors', 'Cloud'],
+    labels: topics.map(t => t.topic),
     datasets: [
       {
         label: 'Topic Mastery (%)',
-        data: topics ? topics.map(t => t.mastery) : [45, 85, 90, 70, 78],
-        backgroundColor: topics ? topics.map(t => t.mastery < 60 ? 'rgba(244, 63, 94, 0.8)' : 'rgba(16, 185, 129, 0.8)') : 'rgba(99, 102, 241, 0.8)',
+        data: topics.map(t => t.mastery),
+        backgroundColor: topics.map(t => t.mastery < 60 ? 'rgba(244, 63, 94, 0.8)' : 'rgba(16, 185, 129, 0.8)'),
         borderRadius: 6,
       },
     ],
@@ -233,7 +257,7 @@ export function BigDataHeatmapChart({ hourlyData }) {
     labels: hourlyData ? hourlyData.map(d => d.hour) : [],
     datasets: [
       {
-        label: 'Simulated Platform Events',
+        label: 'Platform Events',
         data: hourlyData ? hourlyData.map(d => d.events) : [],
         backgroundColor: 'rgba(79, 70, 229, 0.75)',
         hoverBackgroundColor: '#4f46e5',

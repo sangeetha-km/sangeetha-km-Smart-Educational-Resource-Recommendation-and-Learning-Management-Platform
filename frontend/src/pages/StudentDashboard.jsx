@@ -17,21 +17,26 @@ import MetricCard from '../components/MetricCard';
 import RecommendationBanner from '../components/RecommendationBanner';
 import { StudyTimeChart, TopicMasteryChart } from '../components/ChartComponents';
 import ResourceModal from '../components/ResourceModal';
+import VideoModal from '../components/VideoModal';
 
 export default function StudentDashboard({ onNavigate }) {
   const [dashboardData, setDashboardData] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
+  const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedResource, setSelectedResource] = useState(null);
+  const [watchingResource, setWatchingResource] = useState(null);
 
   const fetchDashboard = async () => {
     try {
-      const [dash, recs] = await Promise.all([
+      const [dash, recs, anns] = await Promise.all([
         api.getStudentDashboard(),
-        api.getRecommendations(6)
+        api.getRecommendations(6),
+        api.getAnnouncements().catch(() => [])
       ]);
       setDashboardData(dash);
       setRecommendations(recs);
+      setAnnouncements(anns || []);
     } catch (err) {
       console.error("Dashboard loading error:", err);
     } finally {
@@ -58,6 +63,21 @@ export default function StudentDashboard({ onNavigate }) {
 
   return (
     <div className="space-y-6">
+      {/* Announcements Banner */}
+      {announcements.length > 0 && (
+        <div className="space-y-2">
+          {announcements.map((ann) => (
+            <div key={ann.id} className="flex items-start gap-3 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white text-[10px] font-bold">📢</span>
+              <div>
+                <p className="text-xs font-bold text-indigo-900">{ann.title}</p>
+                <p className="text-xs text-indigo-700 mt-0.5">{ann.message}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Welcome Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 p-6 sm:p-8 text-white shadow-xl">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -109,7 +129,6 @@ export default function StudentDashboard({ onNavigate }) {
           subtitle={`${student?.total_study_minutes || 0} total minutes`}
           icon={Clock}
           color="emerald"
-          trend={{ positive: true, text: '+2.4 hrs this week' }}
         />
         <MetricCard
           title="Quiz Average"
@@ -131,6 +150,7 @@ export default function StudentDashboard({ onNavigate }) {
       <RecommendationBanner
         recommendations={recommendations}
         onSelectResource={(res) => setSelectedResource(res)}
+        onWatchResource={(res) => setWatchingResource(res)}
         onTakeQuiz={() => onNavigate('quizzes')}
       />
 
@@ -287,44 +307,68 @@ export default function StudentDashboard({ onNavigate }) {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {courses && courses.map((course) => (
-            <div key={course.id} className="flex flex-col justify-between rounded-xl border border-slate-200 p-4 hover:border-indigo-300 transition">
-              <div>
-                <div className="flex items-center justify-between text-[11px] mb-2">
-                  <span className="rounded bg-indigo-100 px-2 py-0.5 font-bold text-indigo-700">
-                    {course.category}
-                  </span>
-                  <span className="font-semibold text-slate-500">{course.estimated_hours}h</span>
-                </div>
-                <h4 className="text-sm font-bold text-slate-900 line-clamp-1">{course.title}</h4>
-                
-                {/* Progress Bar */}
-                <div className="mt-3">
-                  <div className="flex justify-between text-[11px] font-semibold text-slate-600 mb-1">
-                    <span>Progress</span>
-                    <span>{Math.round(course.progress_percent)}%</span>
+        {courses && courses.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {courses.map((course) => (
+              <div key={course.id} className="flex flex-col justify-between rounded-xl border border-slate-200 p-4 hover:border-indigo-300 transition">
+                <div>
+                  <div className="flex items-center justify-between text-[11px] mb-2">
+                    <span className="rounded bg-indigo-100 px-2 py-0.5 font-bold text-indigo-700">
+                      {course.category}
+                    </span>
+                    <span className="font-semibold text-slate-500">{course.estimated_hours}h</span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div 
-                      className="h-full rounded-full bg-indigo-600 transition-all duration-500" 
-                      style={{ width: `${course.progress_percent}%` }}
-                    />
+                  <h4 className="text-sm font-bold text-slate-900 line-clamp-1">{course.title}</h4>
+                  
+                  {/* Progress Bar */}
+                  <div className="mt-3">
+                    <div className="flex justify-between text-[11px] font-semibold text-slate-600 mb-1">
+                      <span>Progress</span>
+                      <span>{Math.round(course.progress_percent)}%</span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div 
+                        className="h-full rounded-full bg-indigo-600 transition-all duration-500" 
+                        style={{ width: `${course.progress_percent}%` }}
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <button
-                onClick={() => onNavigate('courses')}
-                className="mt-4 flex items-center justify-center gap-1.5 rounded-lg bg-slate-50 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
-              >
-                <span>Continue Course</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ))}
-        </div>
+                <button
+                  onClick={() => onNavigate('courses')}
+                  className="mt-4 flex items-center justify-center gap-1.5 rounded-lg bg-slate-50 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+                >
+                  <span>Continue Course</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-10 text-center">
+            <GraduationCap className="h-10 w-10 text-slate-300 mb-3" />
+            <p className="text-sm font-semibold text-slate-500">No courses enrolled yet</p>
+            <p className="text-xs text-slate-400 mt-1">Browse the course catalog to start learning.</p>
+            <button
+              onClick={() => onNavigate('courses')}
+              className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition"
+            >
+              Browse Courses
+            </button>
+          </div>
+        )}
       </div>
+
+      {/* Video Player Modal */}
+      {watchingResource && (
+        <VideoModal
+          resource={watchingResource}
+          onClose={() => setWatchingResource(null)}
+          onViewDetails={(res) => setSelectedResource(res)}
+          onTakeQuiz={() => onNavigate('quizzes')}
+        />
+      )}
 
       {/* Resource Modal for Study/View */}
       {selectedResource && (

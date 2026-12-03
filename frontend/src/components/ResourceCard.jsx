@@ -1,7 +1,9 @@
 import React from 'react';
 import { Star, Eye, Clock, Play, FileText, BookOpen, Layers, CheckCircle2 } from 'lucide-react';
 
-export default function ResourceCard({ resource, onSelect }) {
+export default function ResourceCard({ resource, onSelect, onWatch }) {
+  const isVideo = resource.resource_type?.toLowerCase() === 'video';
+
   const getTypeIcon = (type) => {
     switch (type) {
       case 'Video': return Play;
@@ -79,21 +81,35 @@ export default function ResourceCard({ resource, onSelect }) {
             <Clock className="h-3.5 w-3.5 text-slate-400" />
             {resource.estimated_time_minutes}m
           </span>
-          <span className="flex items-center gap-1">
-            <TypeIcon className="h-3.5 w-3.5 text-slate-400" />
-            {resource.resource_type}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
           <span className="flex items-center gap-1 font-semibold text-amber-600">
             <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
             {resource.rating}
           </span>
+        </div>
+
+        <div className="flex items-center gap-2">
           <span className="flex items-center gap-1 text-[11px] text-slate-400">
             <Eye className="h-3 w-3" />
             {resource.views_count}
           </span>
+
+          {isVideo && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onWatch) {
+                  onWatch(resource);
+                } else {
+                  onSelect(resource);
+                }
+              }}
+              className="flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white px-3 py-1.5 text-xs font-semibold shadow-xs hover:shadow-indigo-200 transition"
+            >
+              <Play className="h-3 w-3 fill-white" />
+              <span>Watch</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

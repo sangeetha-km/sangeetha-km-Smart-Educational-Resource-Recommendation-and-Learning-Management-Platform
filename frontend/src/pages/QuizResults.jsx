@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { 
   Trophy, 
@@ -11,8 +11,12 @@ import {
   BookOpen
 } from 'lucide-react';
 import RecommendationBanner from '../components/RecommendationBanner';
+import ResourceModal from '../components/ResourceModal';
+import VideoModal from '../components/VideoModal';
 
-export default function QuizResults({ result, onRetake, onNavigate, onSelectResource }) {
+export default function QuizResults({ result, onRetake, onNavigate, onSelectResource, moduleQuizContext }) {
+  const [selectedResource, setSelectedResource] = useState(null);
+  const [watchingResource, setWatchingResource] = useState(null);
   useEffect(() => {
     if (result?.passed && result?.score >= 80) {
       confetti({
@@ -90,7 +94,8 @@ export default function QuizResults({ result, onRetake, onNavigate, onSelectReso
           </h2>
           <RecommendationBanner
             recommendations={result.recommendations}
-            onSelectResource={(res) => onSelectResource ? onSelectResource(res) : onNavigate('resources')}
+            onSelectResource={(res) => setSelectedResource(res)}
+            onWatchResource={(res) => setWatchingResource(res)}
           />
         </div>
       )}
@@ -186,16 +191,44 @@ export default function QuizResults({ result, onRetake, onNavigate, onSelectReso
               <Sparkles className="h-4 w-4" />
               <span>Ask AI About Mistakes</span>
             </button>
-            <button
-              onClick={() => onNavigate('dashboard')}
-              className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 shadow-xs transition"
-            >
-              <span>Back to Dashboard</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
+            {moduleQuizContext ? (
+              <button
+                onClick={() => onNavigate('module-player', { courseId: moduleQuizContext.courseId, moduleId: moduleQuizContext.moduleId })}
+                className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 shadow-xs transition"
+              >
+                <span>Back to Module</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            ) : (
+              <button
+                onClick={() => onNavigate('dashboard')}
+                className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 shadow-xs transition"
+              >
+                <span>Back to Dashboard</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Video Player Modal */}
+      {watchingResource && (
+        <VideoModal
+          resource={watchingResource}
+          onClose={() => setWatchingResource(null)}
+          onViewDetails={(res) => setSelectedResource(res)}
+        />
+      )}
+
+      {/* Resource Detail View Modal */}
+      {selectedResource && (
+        <ResourceModal
+          resource={selectedResource}
+          onClose={() => setSelectedResource(null)}
+          onTakeQuiz={onRetake}
+        />
+      )}
     </div>
   );
 }

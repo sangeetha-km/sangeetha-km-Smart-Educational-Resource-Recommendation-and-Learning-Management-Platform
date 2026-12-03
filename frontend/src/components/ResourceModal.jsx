@@ -1,11 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { X, Clock, Star, Eye, CheckCircle2, Play, BookOpen, ExternalLink, ArrowRight } from 'lucide-react';
 import { api } from '../api/client';
+import VideoPlayer from './VideoPlayer';
 
 export default function ResourceModal({ resource, onClose, onTakeQuiz }) {
   const [completed, setCompleted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState(resource);
+
+  // Close on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
   useEffect(() => {
     if (resource?.id) {
@@ -24,8 +34,13 @@ export default function ResourceModal({ resource, onClose, onTakeQuiz }) {
 
   if (!resource) return null;
 
+  const isVideo = detail.resource_type?.toLowerCase() === 'video';
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
+    <div 
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-xs animate-in fade-in"
+      onClick={onClose}
+    >
       <div 
         className="relative flex flex-col max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200"
         onClick={(e) => e.stopPropagation()}
@@ -75,24 +90,49 @@ export default function ResourceModal({ resource, onClose, onTakeQuiz }) {
                 {detail.views_count} views
               </span>
             </div>
-            <span className="font-semibold text-indigo-600">
-              Format: {detail.resource_type}
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="font-semibold text-indigo-600">
+                Format: {detail.resource_type}
+              </span>
+              {detail.url && (
+                <a
+                  href={detail.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
+                >
+                  <span>Open link</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+            </div>
           </div>
 
-          {/* Player/Reader Simulator */}
-          {detail.resource_type === 'Video' ? (
-            <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-slate-900 flex flex-col items-center justify-center text-white shadow-inner">
-              <div className="h-16 w-16 rounded-full bg-indigo-600/90 flex items-center justify-center text-white shadow-lg cursor-pointer hover:scale-105 transition">
-                <Play className="h-7 w-7 ml-1" />
-              </div>
-              <p className="mt-3 text-xs font-semibold text-slate-300">
-                Simulated Video Stream: {detail.title} ({detail.estimated_time_minutes} min)
-              </p>
-              <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-[11px] text-slate-400">
-                <span>00:00 / {detail.estimated_time_minutes}:00</span>
-                <span>HD 1080p • Auto-Subtitles Enabled</span>
-              </div>
+          {/* Video Player or Document Overview */}
+          {isVideo ? (
+            <div className="space-y-2">
+              <VideoPlayer
+                url={detail.url}
+                title={detail.title}
+                autoPlay={false}
+              />
+              {detail.url && (
+                <div className="flex items-center justify-between text-[11px] text-slate-500 px-1">
+                  <span className="flex items-center gap-1 font-medium text-slate-600">
+                    <Play className="h-3 w-3 fill-indigo-600 text-indigo-600" />
+                    Embedded 16:9 Video Player
+                  </span>
+                  <a
+                    href={detail.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-800 hover:underline font-medium"
+                  >
+                    <span>Open in new tab</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+              )}
             </div>
           ) : (
             <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4">

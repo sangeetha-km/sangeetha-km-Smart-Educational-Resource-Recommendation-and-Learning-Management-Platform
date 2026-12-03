@@ -1,7 +1,7 @@
 import React from 'react';
 import { Sparkles, Brain, ArrowRight, Play, BookOpen, FileText, CheckCircle2 } from 'lucide-react';
 
-export default function RecommendationBanner({ recommendations, onSelectResource, onTakeQuiz }) {
+export default function RecommendationBanner({ recommendations, onSelectResource, onWatchResource, onTakeQuiz }) {
   if (!recommendations || recommendations.length === 0) {
     return null;
   }
@@ -69,6 +69,7 @@ export default function RecommendationBanner({ recommendations, onSelectResource
           const res = item.resource;
           const TypeIcon = getTypeIcon(res.resource_type);
           const badge = getTriggerBadge(item.trigger_factor);
+          const isVideo = res.resource_type?.toLowerCase() === 'video';
 
           return (
             <div 
@@ -107,9 +108,28 @@ export default function RecommendationBanner({ recommendations, onSelectResource
                   <TypeIcon className="h-3.5 w-3.5 text-slate-400" />
                   {res.resource_type} • {res.estimated_time_minutes}m
                 </span>
-                <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
-                  {res.difficulty}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                    {res.difficulty}
+                  </span>
+                  {isVideo && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (onWatchResource) {
+                          onWatchResource(res);
+                        } else {
+                          onSelectResource(res);
+                        }
+                      }}
+                      className="flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white px-2.5 py-1 text-xs font-semibold shadow-xs hover:shadow-indigo-200 transition"
+                    >
+                      <Play className="h-3 w-3 fill-white" />
+                      <span>Watch</span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           );

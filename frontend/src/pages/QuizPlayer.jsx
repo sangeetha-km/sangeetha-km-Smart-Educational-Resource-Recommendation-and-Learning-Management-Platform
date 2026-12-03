@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Clock, AlertCircle, ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { api } from '../api/client';
 
-export default function QuizPlayer({ quizId, onQuizFinished, onCancel }) {
+export default function QuizPlayer({ quizId, moduleQuizContext, onQuizFinished, onCancel }) {
   const [quiz, setQuiz] = useState(null);
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -53,7 +53,22 @@ export default function QuizPlayer({ quizId, onQuizFinished, onCancel }) {
     if (submitting) return;
     setSubmitting(true);
     try {
-      const result = await api.submitQuiz(quizId, selectedAnswers);
+      const moduleId = moduleQuizContext?.moduleId || null;
+      const result = await api.submitQuiz(quizId, selectedAnswers, moduleId);
+
+      // If this is a module quiz, also record the result on ModuleProgress
+      if (moduleQuizContext) {
+        try {
+          await api.recordModuleQuizPassed(
+            moduleQuizContext.courseId,
+            moduleQuizContext.moduleId,
+            result.score
+          );
+        } catch (err) {
+          console.error("Failed to record module quiz result:", err);
+        }
+      }
+
       onQuizFinished(result);
     } catch (err) {
       alert("Submission error: " + err.message);
@@ -85,9 +100,12 @@ export default function QuizPlayer({ quizId, onQuizFinished, onCancel }) {
             className="flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Exit Assessment</span>
+            <span>{moduleQuizContext ? 'Back to Module' : 'Exit Assessment'}</span>
           </button>
           <h2 className="text-base font-bold text-slate-900 mt-1">{quiz.title}</h2>
+          {moduleQuizContext && (
+            <p className="text-[10px] text-indigo-600 font-semibold mt-0.5">Module Quiz — Pass ≥ 60% to complete module</p>
+          )}
         </div>
 
         <div className="flex items-center gap-4">

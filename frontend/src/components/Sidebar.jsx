@@ -1,16 +1,14 @@
 import React from 'react';
-import { 
-  LayoutDashboard, 
-  BookOpen, 
-  GraduationCap, 
-  HelpCircle, 
-  Bot, 
-  BarChart3, 
-  Database, 
-  Cpu, 
-  Globe2, 
-  Settings, 
-  Layers, 
+import {
+  LayoutDashboard,
+  BookOpen,
+  GraduationCap,
+  HelpCircle,
+  Bot,
+  Plus,
+  BarChart3,
+  Settings,
+  Layers,
   ShieldAlert,
   X,
   Sparkles
@@ -27,9 +25,6 @@ export default function Sidebar({ isOpen, onClose, activePage, onNavigate }) {
     { id: 'quizzes', label: 'Quizzes & Practice', icon: HelpCircle },
     { id: 'ai-assistant', label: 'SmartLearn AI Assistant', icon: Bot, highlight: true },
     { id: 'analytics', label: 'Learning Analytics', icon: BarChart3 },
-    { id: 'bigdata', label: 'Big Data Analytics', icon: Database },
-    { id: 'iot', label: 'Classroom IoT Telemetry', icon: Cpu },
-    { id: 'sdg4', label: 'SDG 4: Quality Education', icon: Globe2 },
     { id: 'profile', label: 'Profile & Learning Goals', icon: Settings },
   ];
 
@@ -39,17 +34,12 @@ export default function Sidebar({ isOpen, onClose, activePage, onNavigate }) {
     { id: 'courses', label: 'Course Catalog', icon: GraduationCap },
     { id: 'quizzes', label: 'Quiz Assessments', icon: HelpCircle },
     { id: 'analytics', label: 'Student Analytics', icon: BarChart3 },
-    { id: 'iot', label: 'Classroom Environment', icon: Cpu },
-    { id: 'sdg4', label: 'SDG 4 Education', icon: Globe2 },
   ];
 
   const adminNav = [
     { id: 'admin-dashboard', label: 'Admin Control Center', icon: ShieldAlert, highlight: true },
-    { id: 'bigdata', label: 'Big Data Pipeline', icon: Database },
     { id: 'resources', label: 'Resource Governance', icon: BookOpen },
-    { id: 'iot', label: 'Campus IoT System', icon: Cpu },
     { id: 'analytics', label: 'Institutional Analytics', icon: BarChart3 },
-    { id: 'sdg4', label: 'SDG 4 Compliance', icon: Globe2 },
   ];
 
   let navItems = studentNav;
@@ -147,18 +137,15 @@ export default function Sidebar({ isOpen, onClose, activePage, onNavigate }) {
           })}
         </div>
 
-        {/* Bottom SDG 4 Badge */}
+        {/* Bottom Branding */}
         <div className="p-3 border-t border-slate-100">
-          <div 
-            onClick={() => onNavigate('sdg4')}
-            className="flex cursor-pointer items-center gap-2.5 rounded-xl bg-gradient-to-r from-red-500/10 via-amber-500/10 to-emerald-500/10 p-2.5 border border-slate-200/60 hover:brightness-95 transition"
-          >
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-red-600 text-white font-bold text-[10px]">
-              4
+          <div className="flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-indigo-500/10 via-emerald-500/10 to-indigo-500/10 p-2.5 border border-slate-200/60">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-tr from-indigo-600 to-emerald-500 text-white">
+              <Sparkles className="h-3.5 w-3.5" />
             </div>
             <div>
-              <p className="text-[11px] font-bold text-slate-800 leading-tight">UN SDG 4 Champion</p>
-              <p className="text-[10px] text-slate-500">Quality Education For All</p>
+              <p className="text-[11px] font-bold text-slate-800 leading-tight">SmartLearn AI</p>
+              <p className="text-[10px] text-slate-500">Adaptive Learning Platform</p>
             </div>
           </div>
         </div>

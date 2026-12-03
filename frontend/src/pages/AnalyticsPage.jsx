@@ -68,11 +68,10 @@ export default function AnalyticsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
           title="Total Study Hours"
-          value={`${Math.round(total_study_minutes / 60 * 10) / 10}h`}
+          value={`${Math.round((total_study_minutes || 0) / 60 * 10) / 10}h`}
           subtitle="Logged across resources"
           icon={Clock}
           color="indigo"
-          trend={{ positive: true, text: '+18% vs last month' }}
         />
         <MetricCard
           title="Assessments Taken"
@@ -134,20 +133,26 @@ export default function AnalyticsPage() {
           <p className="text-xs text-slate-500 mb-4">Hours allocated per tech discipline</p>
 
           <div className="space-y-3.5">
-            {subject_distribution && subject_distribution.map((sub, i) => (
-              <div key={i}>
-                <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
-                  <span>{sub.subject}</span>
-                  <span>{sub.hours} hrs ({sub.percentage}%)</span>
+            {subject_distribution && subject_distribution.length > 0 ? (
+              subject_distribution.map((sub, i) => (
+                <div key={i}>
+                  <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                    <span>{sub.subject}</span>
+                    <span>{sub.hours} hrs ({sub.percentage}%)</span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className="h-full rounded-full bg-indigo-600"
+                      style={{ width: `${sub.percentage}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className="h-full rounded-full bg-indigo-600"
-                    style={{ width: `${sub.percentage}%` }}
-                  />
-                </div>
+              ))
+            ) : (
+              <div className="flex items-center justify-center py-6">
+                <p className="text-xs text-slate-400">Study some resources to see your time distribution.</p>
               </div>
-            ))}
+            )}
           </div>
         </div>
 
@@ -171,11 +176,19 @@ export default function AnalyticsPage() {
                   <tr key={idx} className="hover:bg-slate-50/50">
                     <td className="py-3 px-3 font-semibold text-slate-900">{w.week}</td>
                     <td className="py-3 px-3">{w.study_hours} hrs</td>
-                    <td className="py-3 px-3 font-bold text-emerald-600">{w.quiz_avg}%</td>
+                    <td className="py-3 px-3 font-bold text-emerald-600">
+                      {w.quiz_avg !== null && w.quiz_avg !== undefined ? `${w.quiz_avg}%` : '—'}
+                    </td>
                     <td className="py-3 px-3">
-                      <span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                        {w.quiz_avg >= 80 ? 'Mastery Tier' : 'Proficient Tier'}
-                      </span>
+                      {w.quiz_avg !== null && w.quiz_avg !== undefined ? (
+                        <span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                          {w.quiz_avg >= 80 ? 'Mastery Tier' : 'Proficient Tier'}
+                        </span>
+                      ) : (
+                        <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                          No quizzes
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))}

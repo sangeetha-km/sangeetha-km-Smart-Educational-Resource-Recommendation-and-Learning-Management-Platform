@@ -47,7 +47,8 @@ export default function BigDataPage() {
             </span>
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Large-scale telemetry aggregation engine analyzing over 1.4 million simulated learning interactions.
+            Platform analytics aggregated from actual database records — quiz attempts, resource interactions, and activity logs.
+            The architecture blueprint shows how SmartLearn would scale to Apache Spark / Kafka at institutional volume.
           </p>
         </div>
 
@@ -78,30 +79,29 @@ export default function BigDataPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <MetricCard
               title="Total Learning Events"
-              value={summary?.total_learning_activities?.toLocaleString() || "1,428,590"}
-              subtitle="Distributed clickstream logs"
+              value={(summary?.total_learning_activities ?? 0).toLocaleString()}
+              subtitle="Activity logs, resource views & quiz attempts"
               icon={Activity}
               color="indigo"
-              trend={{ positive: true, text: '+1,250 events/sec' }}
             />
             <MetricCard
-              title="Resource Views Logged"
-              value={summary?.total_resource_views?.toLocaleString() || "892,400"}
-              subtitle="Videos, PDFs, articles accessed"
+              title="Resource Interactions"
+              value={(summary?.total_resource_views ?? 0).toLocaleString()}
+              subtitle="Views, completions logged"
               icon={Layers}
               color="emerald"
             />
             <MetricCard
               title="Quiz Submissions"
-              value={summary?.total_quiz_attempts?.toLocaleString() || "341,200"}
+              value={(summary?.total_quiz_attempts ?? 0).toLocaleString()}
               subtitle="Scored and topic-indexed"
               icon={Zap}
               color="amber"
             />
             <MetricCard
-              title="Active Monthly Learners"
-              value={summary?.active_learners_30d?.toLocaleString() || "18,450"}
-              subtitle="Across institutions"
+              title="Active Learners (30d)"
+              value={(summary?.active_learners_30d ?? 0).toLocaleString()}
+              subtitle="Unique users with recent activity"
               icon={Server}
               color="purple"
             />
@@ -113,11 +113,16 @@ export default function BigDataPage() {
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">24-Hour Student Engagement Distribution</h3>
-                  <p className="text-xs text-slate-500">Peak study hours aggregated across regional educational nodes</p>
+                  <p className="text-xs text-slate-500">Activity events by hour of day, aggregated from platform logs</p>
                 </div>
-                <span className="rounded bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-600">
-                  Peak at 20:00 (112k events)
-                </span>
+                {(() => {
+                  const peak = hourly_engagement_distribution?.reduce((a, b) => a.events > b.events ? a : b, { hour: '—', events: 0 });
+                  return peak?.events > 0 ? (
+                    <span className="rounded bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-600">
+                      Peak at {peak.hour} ({peak.events} events)
+                    </span>
+                  ) : null;
+                })()}
               </div>
               <BigDataHeatmapChart hourlyData={hourly_engagement_distribution} />
             </div>
@@ -157,11 +162,15 @@ export default function BigDataPage() {
             <div className="flex items-center justify-between mb-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
-                  Most Difficult Topics (Identified via Cluster Batch Analysis)
+                  Most Difficult Topics (Identified via Quiz Error Rate Analysis)
                 </h3>
-                <p className="text-xs text-slate-500">
-                  Topics with the highest error rates across 340,000+ quiz submissions
-                </p>
+                {most_difficult_topics && most_difficult_topics.length > 0 ? (
+                  <p className="text-xs text-slate-500">
+                    Topics with the highest error rates across {(summary?.total_quiz_attempts ?? 0).toLocaleString()} quiz submissions
+                  </p>
+                ) : (
+                  <p className="text-xs text-slate-500">No quiz data yet. Take quizzes to see topic difficulty analysis.</p>
+                )}
               </div>
               <span className="rounded bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
                 Curriculum Bottlenecks

@@ -3,6 +3,7 @@ import { Search, Filter, BookOpen, Sparkles, RefreshCw, X } from 'lucide-react';
 import { api } from '../api/client';
 import ResourceCard from '../components/ResourceCard';
 import ResourceModal from '../components/ResourceModal';
+import VideoModal from '../components/VideoModal';
 
 export default function ResourceLibrary({ onNavigate }) {
   const [resources, setResources] = useState([]);
@@ -14,6 +15,7 @@ export default function ResourceLibrary({ onNavigate }) {
   const [resourceType, setResourceType] = useState('All');
   const [metadata, setMetadata] = useState({ subjects: [], topics: [], types: [], difficulties: [] });
   const [selectedResource, setSelectedResource] = useState(null);
+  const [watchingResource, setWatchingResource] = useState(null);
 
   useEffect(() => {
     api.getResourceMetadata().then(meta => setMetadata(meta)).catch(console.error);
@@ -66,7 +68,7 @@ export default function ResourceLibrary({ onNavigate }) {
             </span>
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Curated videos, interactive notes, PDFs, and practice questions across AI, Big Data, IoT, and SDG 4.
+            Curated videos, interactive notes, PDFs, and practice questions across AI, Machine Learning, Data Science, and Cloud Computing.
           </p>
         </div>
 
@@ -169,6 +171,7 @@ export default function ResourceLibrary({ onNavigate }) {
               key={resource.id}
               resource={resource}
               onSelect={(res) => setSelectedResource(res)}
+              onWatch={(res) => setWatchingResource(res)}
             />
           ))}
         </div>
@@ -188,7 +191,17 @@ export default function ResourceLibrary({ onNavigate }) {
         </div>
       )}
 
-      {/* Resource View Modal */}
+      {/* Video Player Modal */}
+      {watchingResource && (
+        <VideoModal
+          resource={watchingResource}
+          onClose={() => setWatchingResource(null)}
+          onViewDetails={(res) => setSelectedResource(res)}
+          onTakeQuiz={() => onNavigate('quizzes')}
+        />
+      )}
+
+      {/* Resource Detail View Modal */}
       {selectedResource && (
         <ResourceModal
           resource={selectedResource}

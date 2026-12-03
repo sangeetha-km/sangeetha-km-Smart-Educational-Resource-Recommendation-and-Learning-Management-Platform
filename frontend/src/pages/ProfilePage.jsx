@@ -17,11 +17,12 @@ export default function ProfilePage() {
   const allInterests = [
     'Machine Learning',
     'Artificial Intelligence',
-    'Python Arrays',
-    'Big Data Analytics',
-    'IoT Systems',
+    'Deep Learning',
+    'Python Programming',
+    'Data Science',
     'Cloud Computing',
-    'SDG 4 Education'
+    'Computer Vision',
+    'Natural Language Processing',
   ];
 
   const toggleInterest = (item) => {

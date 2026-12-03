@@ -14,9 +14,13 @@ router = APIRouter(prefix="/quizzes", tags=["Quizzes & Assessments"])
 @router.get("", response_model=List[schemas.QuizListOut])
 def list_quizzes(
     subject: Optional[str] = None,
+    current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     query = db.query(models.Quiz)
+    # Students and teachers see only approved quizzes
+    if current_user.role != "admin":
+        query = query.filter(models.Quiz.status == "approved")
     if subject and subject != "All":
         query = query.filter(models.Quiz.subject == subject)
     quizzes = query.all()
@@ -89,7 +93,7 @@ def submit_quiz(
     review = []
 
     for q in questions:
-        selected_option = submission.answers.get(q.id)
+        selected_option = submission.answers.get(str(q.id))
         is_correct = (selected_option is not None and selected_option == q.correct_answer)
         if is_correct:
             correct_count += 1
@@ -129,10 +133,11 @@ def submit_quiz(
     attempt = models.QuizAttempt(
         user_id=current_user.id,
         quiz_id=quiz.id,
+        module_id=submission.module_id,
         score=score,
         total_questions=total_questions,
         correct_count=correct_count,
-        answers_json=submission.answers,
+        answers_json={str(k): v for k, v in submission.answers.items()},
         weak_topics_identified=weak_topics,
         completed_at=datetime.utcnow()
     )
@@ -144,12 +149,9 @@ def submit_quiz(
         current_weaks = set(profile.weak_topics or [])
         current_strongs = set(profile.strong_topics or [])
 
-        # Add newly discovered weak topics, remove from strong
         for wt in weak_topics:
             current_weaks.add(wt)
             current_strongs.discard(wt)
-
-        # For strong topics, if they were previously weak, remove from weak!
         for st in strong_topics:
             current_strongs.add(st)
             current_weaks.discard(st)
@@ -158,6 +160,14 @@ def submit_quiz(
         profile.strong_topics = list(current_strongs)
         profile.total_study_minutes += quiz.time_limit_minutes
         db.add(profile)
+
+    # Log LearningEvent for analytics
+    db.add(models.LearningEvent(
+        user_id=current_user.id,
+        event_type="quiz_attempt",
+        value=score,
+        metadata_json={"topic": quiz.topic, "passed": passed, "quiz_id": quiz.id}
+    ))
 
     # Log Activity
     activity = models.ActivityLog(

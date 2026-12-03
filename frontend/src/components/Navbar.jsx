@@ -59,7 +59,7 @@ export default function Navbar({ onToggleSidebar, activePage, onNavigate }) {
               </span>
             </div>
             <p className="hidden text-[11px] font-medium text-slate-400 sm:block">
-              SDG 4 • Machine Learning • IoT Telemetry
+              AI-Powered Learning • ML Recommendations • Adaptive Education
             </p>
           </div>
         </div>
